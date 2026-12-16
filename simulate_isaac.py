@@ -28,10 +28,11 @@ everything it started when it is spent.
 **NVIDIA's licence.** Isaac Sim does not start until whoever runs it has
 accepted the NVIDIA Omniverse License Agreement. This plugin never accepts it
 on anybody's behalf: it starts Isaac Sim with ``OMNI_KIT_ACCEPT_EULA=YES`` only
-where its environment already says so, or where the run's parameters say
-``accept_nvidia_eula: true`` -- a statement, by whoever wrote it into their
-package or their run, that they accept it. Otherwise the run fails, saying
-which of the two to do.
+where the run's parameters say ``accept_nvidia_eula: true`` -- a statement, by
+whoever wrote it into their package or their run, that they accept it -- or
+where its environment already says so, which is PartCAD's own for a sandbox on
+the host and not for one in a container, whose environment is the image's.
+Otherwise the run fails, saying which to do.
 
 **What PhysX is told** is what the SAPIEN plugin tells it, PhysX being PhysX:
 no link or joint damping or friction PartCAD did not state, no restitution,
@@ -122,8 +123,9 @@ def process(path, request):
         raise RuntimeError(
             "Isaac Sim does not start until NVIDIA's Omniverse License Agreement is accepted, and this plugin never"
             " accepts it on anybody's behalf. Read it (https://docs.isaacsim.omniverse.nvidia.com/latest/common/"
-            "NVIDIA_Omniverse_License_Agreement.html) and, if you accept it, set %s=YES in PartCAD's environment"
-            " or say 'accept_nvidia_eula: true' in the simulation's 'params:'" % EULA_VARIABLE
+            "NVIDIA_Omniverse_License_Agreement.html) and, if you accept it, say 'accept_nvidia_eula: true' in the"
+            " simulation's 'params:' -- or set %s=YES in PartCAD's environment, which reaches a sandbox on the host"
+            " and not one in a container" % EULA_VARIABLE
         )
 
     directory = path or os.path.dirname(scene_file)

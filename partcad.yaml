@@ -74,7 +74,7 @@ docs:
     dependencies:
       sim-isaac:
         type: git
-        url: <this repository>
+        url: https://github.com/partcad/partcad-sim-isaac.git
 
     assemblies:
       arm:
@@ -95,9 +95,17 @@ simulation:
     url: https://developer.nvidia.com/isaac/sim
     path: simulate_isaac.py
     # Isaac Sim will not start without an NVIDIA GPU: PartCAD runs this where
-    # one is reached -- on the host, since this plugin names no image of its
-    # own -- and skips its check on a machine with none.
+    # one is reached, and skips its check on a machine with none.
     gpu: true
+    # Where one is reached: in a container of this image, handed every GPU,
+    # wherever the machine has Docker and the NVIDIA Container Toolkit; on the
+    # host otherwise -- a conda environment or a virtual one of Python 3.12 --
+    # whose GPU and driver it reaches as any program there does. The image is
+    # what Isaac Sim needs of a machine that the machine may not have (Ubuntu
+    # 24.04's glibc, CPython 3.12, the Vulkan, GL and X libraries Kit loads;
+    # see container/Dockerfile) and none of NVIDIA's software: Isaac Sim is
+    # installed from NVIDIA's index into the sandbox either way, once.
+    dockerImage: ghcr.io/partcad/partcad-sim-isaac:latest
     # Isaac Sim 6.2 is built for CPython 3.12 and glibc 2.35 or newer.
     pythonVersion: "3.12"
     # The least of Isaac Sim a run needs: Kit and its extension caches

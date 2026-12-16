@@ -65,6 +65,10 @@ def test_the_claim_holds(context, kind, name, claim):
     shape = _shape(context, kind, name)
     assert shape is not None, "%s is not declared" % name
     (entry,) = [entry for entry in simulation.of_shape(shape) if entry.name == claim]
+    # Whoever runs these has accepted NVIDIA's licence (the module skips
+    # otherwise), and says so to the plugin the way that reaches a container:
+    # in the run's parameters, never in the package.
+    entry.params = dict(entry.params or {}, accept_nvidia_eula=True)
     result = asyncio.run(simulation.run_async(context, shape, kind, entry, report=False))
     assert result.error is None, result.error
     assert result.passed is True, "%s:%s did not validate: %s" % (name, claim, result.problem)

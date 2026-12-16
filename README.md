@@ -9,7 +9,7 @@ PyBullet plugins report in, so a `validation:` reads the same against each.
 dependencies:
   sim-isaac:
     type: git
-    url: <this repository>
+    url: https://github.com/partcad/partcad-sim-isaac.git
 
 parts:
   block:
@@ -27,15 +27,16 @@ parts:
 ## What it needs
 
 - **An NVIDIA GPU.** Isaac Sim does not start without one. The plugin says so
-  (`gpu: true`), so PartCAD runs it where it can reach the GPU -- on the host,
-  since it names no image of its own -- and skips its check on a machine with
-  none. Isaac Sim 6.2 asks for 32 GB of memory and 16 GB of video memory for its
-  own workloads; a scene of a few bodies needs far less.
+  (`gpu: true`), so PartCAD runs it where it can reach the GPU, and skips its
+  check on a machine with none. Isaac Sim 6.2 asks for 32 GB of memory and 16 GB
+  of video memory for its own workloads; a scene of a few bodies needs far less.
 - **NVIDIA's licence accepted.** Isaac Sim does not start until whoever runs it
   has accepted the [NVIDIA Omniverse License Agreement](https://docs.isaacsim.omniverse.nvidia.com/latest/common/NVIDIA_Omniverse_License_Agreement.html).
-  The plugin never accepts it for you: it starts Isaac Sim only where
-  `OMNI_KIT_ACCEPT_EULA=YES` is in PartCAD's environment, or a simulation's
-  `params:` say `accept_nvidia_eula: true`. Otherwise the run fails, saying so.
+  The plugin never accepts it for you: it starts Isaac Sim only where a
+  simulation's `params:` say `accept_nvidia_eula: true`, or where
+  `OMNI_KIT_ACCEPT_EULA=YES` is in PartCAD's environment -- which reaches a
+  sandbox on the host, not one in a container. Otherwise the run fails, saying
+  so.
 - **Python 3.12 and NVIDIA's package index.** The sandbox installs the least of
   Isaac Sim a run needs -- Kit with its physics and USD extension caches, the
   core, the asset importers and the robot schema; not the GUI, ROS, replicator
@@ -45,6 +46,29 @@ parts:
 All three need a PartCAD with partcad/partcad#1066 (the URDF sidecar and the
 scene's world) and partcad/partcad#1067 (`gpu`, `pythonIndexUrls`, the no-GPU
 skip).
+
+## Where it runs: a container, or the host
+
+**With Docker and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)**,
+PartCAD runs it in a container of `ghcr.io/partcad/partcad-sim-isaac`, the image
+this plugin names (`dockerImage`), handed every GPU and every driver capability.
+The image is what Isaac Sim needs of a machine that the machine may not have --
+Ubuntu 24.04's glibc, CPython 3.12 with `venv`, the Vulkan loader and the GL and
+X libraries Kit loads (`container/Dockerfile`) -- so the host needs nothing but
+the driver, Docker and the toolkit: no Python 3.12, no conda, no glibc 2.35.
+
+**Without them** -- no Docker, no toolkit, or `pythonSandbox` set to `conda` or
+`venv` -- it runs in a sandbox on the host, a conda environment (or a virtual
+one) of Python 3.12, which reaches the GPU as any program there does. A
+`pythonSandbox: docker` somebody set on a machine with no toolkit is obeyed, and
+the run says it has no GPU there.
+
+Either way Isaac Sim is installed into the sandbox from NVIDIA's index, once,
+into a directory on the host that outlives any container: **the image carries
+none of NVIDIA's software**, so whoever runs the plugin installs it under their
+own acceptance of NVIDIA's licence. Both routes are what partcad/partcad#1067
+added; PartCAD says so, once, when it runs the plugin on the host rather than in
+a container, and why.
 
 ## How a scene reaches Isaac Sim
 
@@ -130,6 +154,17 @@ that the drag is not modelled.
 
 PhysX keeps its state in single precision: a joint started at 90 degrees reads
 90.0000025. Compare a start to within 1e-4, not 1e-6.
+
+## The image
+
+```shell
+docker build -t ghcr.io/partcad/partcad-sim-isaac:latest container   # a name present locally is used before any pull
+container/check.sh ghcr.io/partcad/partcad-sim-isaac:latest
+```
+
+`.github/workflows/image.yml` builds and checks it on every change and publishes
+it from `main`. It runs nothing of Isaac Sim's on GitHub's runners, which have no
+GPU.
 
 ## Development
 
