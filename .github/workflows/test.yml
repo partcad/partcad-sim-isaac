@@ -1,0 +1,41 @@
+# What this package can be checked for on GitHub's own runners: the reading of
+# PartCAD's URDF and its sidecar, with no engine. Isaac Sim needs an NVIDIA GPU
+# and NVIDIA's licence accepted, which GitHub's runners have neither of, so
+# test_isaac.py and test_simulations.py skip here; a self-hosted runner with a
+# GPU runs them (OMNI_KIT_ACCEPT_EULA=YES, set by whoever accepted it).
+name: Test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  schedule:
+    - cron: "0 5 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: |
+          set -e
+          python -m pip install --upgrade pip
+          python -m pip install pytest pyyaml numpy "partcad @ git+https://github.com/partcad/partcad@devel"
+
+      - name: Run the tests
+        run: pytest -v

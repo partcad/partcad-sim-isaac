@@ -1,0 +1,131 @@
+# The Isaac Sim plugin for PartCAD: a PartCAD scene simulated in NVIDIA Isaac
+# Sim, on the GPU's machine, through PhysX 5.
+#
+# One entry point, 'simulation:', because the format it reads is PartCAD's own:
+# URDF, which Isaac Sim reads through its own importer (NVIDIA's
+# urdf-usd-converter, to USD with physics). What a URDF cannot say a
+# simulation needs, PartCAD's exporter writes beside it ('names_file'); the
+# scene's gravity and fluid PartCAD hands the run in its request.
+#
+# What is inside `before` and `after` is the vocabulary PartCAD's MuJoCo,
+# Gazebo, SAPIEN and PyBullet plugins report in, so one `validation:` reads the
+# same against each: see README.md.
+
+name: //pub/feature/simulate/isaac
+desc: Simulating a PartCAD scene in NVIDIA Isaac Sim (PhysX 5), on the GPU.
+
+# The PartCAD whose URDF export writes the names sidecar and whose runner hands
+# a plugin the scene's world (partcad/partcad#1066), and which runs a plugin
+# that needs a GPU where it can reach one and installs requirements from
+# NVIDIA's index (partcad/partcad#1067). Written before either merged, and
+# corrected to the release that carries both when it is known.
+partcad: ">=0.10.102"
+
+docs:
+  intro: |
+    [Isaac Sim](https://developer.nvidia.com/isaac/sim) is NVIDIA's robotics
+    simulator, built on Omniverse Kit, USD and PhysX 5. This package runs a
+    PartCAD scene in it, headless, and reports what happened in the
+    vocabulary PartCAD's other simulation plugins report in -- `bodies` (mm,
+    `w x y z`), `joints` (degrees and millimetres, under PartCAD's names) and
+    every body's `loads` -- so a `validation:` reads the same against each.
+
+    It needs an **NVIDIA GPU** (Isaac Sim will not start without one), and
+    says so (`gpu: true`): on a machine with none, its check is skipped. It
+    needs **NVIDIA's licence** accepted, which it never does for you: set
+    `OMNI_KIT_ACCEPT_EULA=YES` in PartCAD's environment, or say
+    `accept_nvidia_eula: true` in a simulation's `params:`, once you have
+    read and accepted the NVIDIA Omniverse License Agreement. And it installs
+    Isaac Sim from NVIDIA's package index into its sandbox, Python 3.12 --
+    over 10 GB, once.
+
+    The scene goes in as **URDF**, written by PartCAD's exporter with the
+    names sidecar beside it, and is converted to USD by Isaac Sim's own URDF
+    importer, a piece at a time: the world with what is welded to it, and
+    every free body on its own. PhysX is stepped directly, with no timeline
+    and no renderer, and every reading is PhysX's own through Isaac Sim's
+    tensors API -- link accelerations included, so a body's loads add up to
+    its mass times its acceleration exactly.
+
+    ### What PhysX is told
+
+    The same as the SAPIEN plugin tells it, PhysX being PhysX: a body's
+    friction is its material's `mu` (1.0 where none is stated), static and
+    dynamic alike, and **PhysX averages the two sides of a contact**;
+    restitution, link damping and joint friction are nought; nothing sleeps;
+    16 position and 4 velocity solver iterations (`position_iterations`,
+    `velocity_iterations`); a joint's damping is a drive with no stiffness;
+    the step is 1 ms (`timestep`).
+
+    ### What it cannot run
+
+    URDF's `planar` joint, which NVIDIA's converter has no joint for, is
+    refused before Isaac Sim is started; PartCAD's URDF export already refuses
+    a cylindrical, screw, universal, ball or composite joint. MuJoCo runs all
+    of them.
+
+    ### A fluid
+
+    PhysX models no fluid: a scene's `medium:` is Archimedes' lift at every
+    body's centre of buoyancy, from what PartCAD measured it to displace, and
+    the run warns that the drag is not modelled.
+  usage: |
+    ```yaml
+    dependencies:
+      sim-isaac:
+        type: git
+        url: <this repository>
+
+    assemblies:
+      arm:
+        type: assy
+        qual:
+          sim:
+            holds:
+              path: sim-isaac:isaac
+              params:
+                accept_nvidia_eula: true   # only once you have accepted it
+              validation: |
+                abs(after["joints"]["shoulder"]["pos"] - before["joints"]["shoulder"]["pos"]) < 1.0
+    ```
+
+simulation:
+  isaac:
+    desc: Run the scene in NVIDIA Isaac Sim (PhysX 5), headless, and report where everything ended up and what acted on it.
+    url: https://developer.nvidia.com/isaac/sim
+    path: simulate_isaac.py
+    # Isaac Sim will not start without an NVIDIA GPU: PartCAD runs this where
+    # one is reached -- on the host, since this plugin names no image of its
+    # own -- and skips its check on a machine with none.
+    gpu: true
+    # Isaac Sim 6.2 is built for CPython 3.12 and glibc 2.35 or newer.
+    pythonVersion: "3.12"
+    # The least of Isaac Sim a run needs: Kit and its extension caches
+    # (physics, USD), the core (the run loop, the simulation manager), the
+    # asset importers (the URDF one) and the robot schema the importers write.
+    # Not the GUI, the ROS bridges, replicator or RL: nothing here draws,
+    # talks to ROS or trains. NVIDIA's index carries several of what these
+    # depend on that PyPI does not.
+    pythonIndexUrls:
+      - https://pypi.nvidia.com
+    pythonRequirements:
+      - isaacsim[extscache]==6.2.0.0
+      - isaacsim-core==6.2.0.0
+      - isaacsim-asset==6.2.0.0
+      - isaacsim-robot==6.2.0.0
+      - imageio-ffmpeg>=0.5,<1
+    format: urdf
+    formatOptions:
+      names_file: true
+    duration: 10.0
+    # timestep: 0.001
+    samples: 0
+    loads: true
+    ground: true
+    # Isaac Sim does not start until NVIDIA's licence is accepted, and this
+    # plugin never accepts it for you. 'true' here, or OMNI_KIT_ACCEPT_EULA=YES
+    # in PartCAD's environment, says that you have.
+    accept_nvidia_eula: false
+    # Starting Isaac Sim and converting the scene take seconds of their own,
+    # before the first step.
+    # timeout: 300
