@@ -24,6 +24,10 @@
 # NVIDIA's licence, as on the host.
 FROM ubuntu:24.04
 
+# Ubuntu's mirrors are briefly out of step with their own indexes while an
+# update is published; a few retries ride that out.
+RUN printf 'Acquire::Retries "5";\n' > /etc/apt/apt.conf.d/80-retries
+
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         ca-certificates \
