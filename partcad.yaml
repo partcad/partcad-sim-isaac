@@ -17,9 +17,9 @@ desc: Simulating a PartCAD scene in NVIDIA Isaac Sim (PhysX 5), on the GPU.
 # The PartCAD whose URDF export writes the names sidecar and whose runner hands
 # a plugin the scene's world (partcad/partcad#1066), and which runs a plugin
 # that needs a GPU where it can reach one and installs requirements from
-# NVIDIA's index (partcad/partcad#1067). Written before either merged, and
-# corrected to the release that carries both when it is known.
-partcad: ">=0.10.102"
+# NVIDIA's index (partcad/partcad#1067). 0.10.106 is the release #1067 shipped
+# in, and the first to carry both.
+partcad: ">=0.10.106"
 
 docs:
   intro: |
