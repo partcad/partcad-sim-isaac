@@ -196,6 +196,13 @@ def process(path, request):
             if kind == name:
                 raise getattr(urdf_scene, name)(message.split(": ", 1)[-1])
         raise RuntimeError("%s\n%s" % (message, answer.get("traceback") or _tail(log_path)))
+    # The scene Isaac Sim was started with, and what it wrote while it ran,
+    # kept for 'pc qual sim export -t urdf' and '-t log' - here, once the log
+    # is closed.
+    warnings = []
+    urdf_scene.keep(request, scene_file, warnings, log=[log_path])
+    if warnings:
+        answer["warnings"] = list(answer.get("warnings") or []) + warnings
     return answer
 
 

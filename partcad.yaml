@@ -19,7 +19,12 @@ desc: Simulating a PartCAD scene in NVIDIA Isaac Sim (PhysX 5), on the GPU.
 # that needs a GPU where it can reach one and installs requirements from
 # NVIDIA's index (partcad/partcad#1067). 0.10.106 is the release #1067 shipped
 # in, and the first to carry both.
-partcad: ">=0.10.106"
+#
+# What a run keeps, and the poses it hands over, need the release whose sandbox
+# has PartCAD's record writer ('record') and feed ('feed'), and which reads
+# 'keeps:' and 'feed:' below, for 'pc qual sim export' and 'pc qual sim
+# render' (partcad/partcad#1078). 0.10.129 is the release #1078 shipped in.
+partcad: ">=0.10.129"
 
 docs:
   intro: |
@@ -125,6 +130,23 @@ simulation:
     format: urdf
     formatOptions:
       names_file: true
+    # What the run hands over for PartCAD to draw it with: where every body is,
+    # and each joint, frame by frame, as Isaac Sim steps ('urdf_scene.Feed'). A
+    # PartCAD that reads this asks for that instead of pictures, and draws the
+    # run itself, from any viewpoint and at any size, afterwards; one from
+    # before it asks for the pictures and the video, which this plugin still
+    # draws.
+    feed: poses
+    # What a run keeps, by type, for 'pc qual sim export -t <type>'
+    # ('urdf_scene.keep'): each as the run had it, byte for byte. Declared here
+    # so that an export knows which types it can ask for before anything runs.
+    keeps:
+      urdf:
+        desc: >-
+          The scene Isaac Sim was started with: the URDF PartCAD wrote, the meshes it refers to, and the sidecar of
+          PartCAD's names beside it
+      log:
+        desc: What Isaac Sim wrote while it ran
     duration: 10.0
     # timestep: 0.001
     samples: 0

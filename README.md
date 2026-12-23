@@ -155,6 +155,54 @@ that the drag is not modelled.
 PhysX keeps its state in single precision: a joint started at 90 degrees reads
 90.0000025. Compare a start to within 1e-4, not 1e-6.
 
+## The poses PartCAD draws the run from
+
+A PartCAD that draws a run itself (0.10.129 on, reading `feed: poses` on this
+package's declaration) asks for no picture and no video. It asks instead for
+the run's *poses*: where every body is, at 25 frames a second of simulated
+time, and each joint's position - written as Isaac Sim steps, frame by frame
+into the spool its request names, so that PartCAD takes each frame while the
+run is still going, and draws the run from any viewpoint, at any size, over any
+stretch of it, afterwards and without running it again (`urdf_scene.Feed`). A
+frame is the first step at or past its instant, as a video's frame is; a body's
+pose is the one the run's readings report, under PartCAD's name, in
+millimetres; a joint's position is its reading's, in degrees or millimetres
+from PartCAD's zero. Before the first frame, the feed's manifest names the
+bodies, says what this plugin added to the scene PartCAD wrote - the ground, a
+plane through the origin facing up - and the step, the gravity and the length
+of the run, so that what PartCAD draws is what Isaac Sim saw.
+
+With it, `pc qual sim render` draws the run from any `--view`, writes it as an
+animated glTF (`-t glb`), and `pc qual sim export -t csv` writes its
+trajectory. A PartCAD from before asks for the pictures and the video, which
+this package still draws (on the CPU, from the URDF's own meshes, as the PyBullet and PhysX plugins draw them).
+
+## What a run keeps
+
+A run also keeps the scene Isaac Sim was started with, for the next tool, in
+PartCAD's record of the run - the directory the scene was exported into
+(`urdf_scene.keep`):
+
+| type | what it is |
+| --- | --- |
+| `urdf` | the URDF PartCAD wrote, the meshes it refers to (`<scene>_meshes/` unless a package's export put them elsewhere: read from the URDF, not assumed) and the sidecar of PartCAD's names (`<scene>.urdf.names.json`) |
+| `log` | what Isaac Sim wrote while it ran (`isaac.log`) |
+
+```shell
+pc qual sim export -t urdf :block       # block.<simulation>.urdf/: the scene, its meshes, its names
+pc qual sim export -t log :block        # what Isaac Sim wrote
+```
+
+It is handed out as PartCAD wrote it, so the `urdf` directory opens in any
+tool that reads URDF as it is - not the pieces Isaac Sim is handed one free
+body at a time (see "How a scene reaches Isaac Sim"), which name their meshes
+where they are on the machine that ran. A URDF has nowhere to say the step and
+the gravity a run used; the record's states and `pc qual sim export -t yaml`
+do. A file reached through a link is not kept, and the run says so in a
+warning. `keeps:` on the `simulation:` declaration says the same, so any other
+type is refused before anything runs. The record is cached with the run, so
+exporting a run that has not changed runs nothing.
+
 ## The image
 
 ```shell
@@ -177,7 +225,8 @@ OMNI_KIT_ACCEPT_EULA=YES pytest -v      # only once you have accepted NVIDIA's l
 
 `test_urdf_scene.py` needs nothing; `test_isaac.py` needs Isaac Sim, a GPU and
 the licence accepted, and skips without any of them; `test_simulations.py` runs
-every claim the package in `tests/data` declares through PartCAD. GitHub's own
+every claim the package in `tests/data` declares through PartCAD, and one run
+drawn from its poses with its scene and its log in its record. GitHub's own
 runners have no GPU, so CI runs the first and a GPU runner the rest.
 
 `urdf_scene.py`, `snapshot_raster.py`, `test_urdf_scene.py` and `conftest.py` are

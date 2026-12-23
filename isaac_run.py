@@ -785,6 +785,12 @@ def run(request, directory, started):
         found.update({name: entry[0] for name, entry in model.state().items()})
         return found
 
+    # The poses a PartCAD that draws the run itself asks for instead of
+    # pictures, frame by frame as PhysX steps ('urdf_scene.Feed').
+    grounded = request.get("ground", True) is not False
+    poses_feed = urdf_scene.Feed(world, request, timestep, gravity, duration, grounded)
+    poses_feed.watch(simulated, poses, model.joint_values)
+
     trace = []
     interval = duration / (samples + 1) if samples > 0 else None
     next_sample = interval
@@ -816,6 +822,7 @@ def run(request, directory, started):
         guard.check(steps, simulated, duration)
         if film is not None:
             film.watch(simulated, link_poses)
+        poses_feed.watch(simulated, link_poses, model.joint_values)
         if next_sample is not None and simulated >= next_sample - urdf_scene.FRAME_SLACK and len(trace) < samples:
             trace.append(snapshot(model, simulated, timestep, gravity, buoyancy, applied, loads)[0])
             next_sample += interval
@@ -861,6 +868,8 @@ def run(request, directory, started):
         recorded = film.record(directory, guard.deadline, warnings)
         if recorded:
             result["video"] = recorded
+    if poses_feed.problem:
+        warnings.append(poses_feed.problem)
     if warnings:
         result["warnings"] = warnings
     if notes:
