@@ -1,7 +1,7 @@
 # The Isaac Sim plugin for PartCAD: a PartCAD scene simulated in NVIDIA Isaac
 # Sim, on the GPU's machine, through PhysX 5.
 #
-# One entry point, 'simulation:', because the format it reads is PartCAD's own:
+# One entry point, 'analysis:', because the format it reads is PartCAD's own:
 # URDF, which Isaac Sim reads through its own importer (NVIDIA's
 # urdf-usd-converter, to USD with physics). What a URDF cannot say a
 # simulation needs, PartCAD's exporter writes beside it ('names_file'); the
@@ -90,7 +90,7 @@ docs:
     ```
 
 simulation:
-  isaac:
+  isaac: &isaac
     desc: Run the scene in NVIDIA Isaac Sim (PhysX 5), headless, and report where everything ended up and what acted on it.
     url: https://developer.nvidia.com/isaac/sim
     path: simulate_isaac.py
@@ -137,3 +137,11 @@ simulation:
     # Starting Isaac Sim and converting the scene take seconds of their own,
     # before the first step.
     # timeout: 300
+
+# The same engine under the name PartCAD has for it since 0.10.157, where
+# `simulation:` is retired. An older PartCAD reads the one above and passes this
+# one over, so both stay until `partcad:` above asks for 0.10.157 or later.
+analysis:
+  isaac:
+    <<: *isaac
+    kind: multibody
